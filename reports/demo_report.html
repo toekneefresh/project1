@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XrayQC Report - Demo Crystal Dataset</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .dataset-info h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .dataset-info .meta {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .verdict-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .verdict-go {
+            background: linear-gradient(135deg, var(--success) 0%, #10b981 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(5, 150, 105, 0.4);
+        }
+
+        .verdict-caution {
+            background: linear-gradient(135deg, var(--warning) 0%, #f59e0b 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(217, 119, 6, 0.4);
+        }
+
+        .verdict-no-go {
+            background: linear-gradient(135deg, var(--danger) 0%, #ef4444 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .metric-value {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .metric-good {
+            color: var(--success);
+        }
+
+        .metric-warning {
+            color: var(--warning);
+        }
+
+        .metric-bad {
+            color: var(--danger);
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .recommendations {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .recommendation {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 0.5rem;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .recommendation:last-child {
+            margin-bottom: 0;
+        }
+
+        .rec-icon {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.875rem;
+        }
+
+        .rec-go .rec-icon {
+            background: rgba(5, 150, 105, 0.2);
+            color: var(--success);
+        }
+
+        .rec-caution .rec-icon {
+            background: rgba(217, 119, 6, 0.2);
+            color: var(--warning);
+        }
+
+        .rec-no-go .rec-icon {
+            background: rgba(220, 38, 38, 0.2);
+            color: var(--danger);
+        }
+
+        .rec-content {
+            flex: 1;
+        }
+
+        .rec-category {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .rec-message {
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.875rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: var(--bg-card-hover);
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        .quality-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .quality-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .quality-excellent .quality-bar-fill {
+            background: linear-gradient(90deg, var(--success), #10b981);
+        }
+
+        .quality-good .quality-bar-fill {
+            background: linear-gradient(90deg, #22c55e, #84cc16);
+        }
+
+        .quality-acceptable .quality-bar-fill {
+            background: linear-gradient(90deg, var(--warning), #fbbf24);
+        }
+
+        .quality-marginal .quality-bar-fill {
+            background: linear-gradient(90deg, #f97316, var(--warning));
+        }
+
+        .quality-poor .quality-bar-fill {
+            background: linear-gradient(90deg, var(--danger), #f87171);
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="header-content">
+            <div>
+                <div class="logo">XrayQC</div>
+                <p style="color: var(--text-secondary); font-size: 0.875rem;">Crystal-to-Structure Quality Dashboard</p>
+            </div>
+            <div class="dataset-info" style="text-align: right;">
+                <h1>Demo Crystal Dataset</h1>
+                <p class="meta">Generated: 2026-01-07 11:29:19</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Overall Verdict -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <span class="verdict-badge verdict-go">
+                
+                ✓ Ready for Refinement
+                
+            </span>
+        </div>
+
+        <!-- Quick Stats Grid -->
+        <div class="grid">
+            <!-- Data Quality Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span>📊</span> Data Quality
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Resolution</span>
+                    <span class="metric-value">1.85 Å</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Completeness</span>
+                    <span
+                        class="metric-value metric-good">
+                        98.5%
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Redundancy</span>
+                    <span class="metric-value">8.2</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">⟨I/σ(I)⟩</span>
+                    <span
+                        class="metric-value metric-good">
+                        18.5
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">CC<sub>1/2</sub></span>
+                    <span
+                        class="metric-value metric-good">
+                        0.985
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">R<sub>merge</sub></span>
+                    <span class="metric-value">0.068</span>
+                </div>
+
+                <div class="quality-good">
+                    <div class="quality-bar">
+                        <div class="quality-bar-fill" style="width: 80%;"></div>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.5rem;">
+                        Quality: Good
+                    </p>
+                </div>
+            </div>
+
+            <!-- Model Quality Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span>🔬</span> Model Quality
+                </div>
+                <div class="metric">
+                    <span class="metric-label">R<sub>work</sub></span>
+                    <span class="metric-value">0.178</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">R<sub>free</sub></span>
+                    <span
+                        class="metric-value metric-good">
+                        0.215
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">R<sub>free</sub> - R<sub>work</sub></span>
+                    <span
+                        class="metric-value metric-good">
+                        3.7%
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Ramachandran Favored</span>
+                    <span
+                        class="metric-value metric-good">
+                        97.2%
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Clashscore</span>
+                    <span
+                        class="metric-value metric-good">
+                        3.5
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">MolProbity Score</span>
+                    <span class="metric-value">1.45</span>
+                </div>
+
+                <div class="quality-good">
+                    <div class="quality-bar">
+                        <div class="quality-bar-fill" style="width: 80%;"></div>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.5rem;">
+                        Quality: Good
+                    </p>
+                </div>
+            </div>
+
+            <!-- Crystallographic Parameters -->
+            <div class="card">
+                <div class="card-title">
+                    <span>💎</span> Crystal Parameters
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Space Group</span>
+                    <span class="metric-value">P 21 21 21</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Unit Cell</span>
+                    <span class="metric-value" style="font-size: 0.75rem;">45.2 67.8 89.4 90.0 90.0 90.0</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Wavelength</span>
+                    <span class="metric-value">0.9792 Å</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">⟨B-factor⟩</span>
+                    <span class="metric-value">28.5 Å²</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="chart-container">
+                <div class="chart-title">Resolution vs CC<sub>1/2</sub></div>
+                <div id="cc-half-chart"></div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Refinement Progress</div>
+                <div id="rfactor-chart"></div>
+            </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="recommendations">
+            <div class="card-title" style="margin-bottom: 1rem;">
+                <span>💡</span> Go/No-Go Recommendations
+            </div>
+            
+            
+            <div class="recommendation rec-go">
+                <div class="rec-icon">✓</div>
+                <div class="rec-content">
+                    <div class="rec-category">Overall</div>
+                    <div class="rec-message">All quality metrics are within acceptable ranges. Data is ready for
+                        refinement.</div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Resolution Shell Table -->
+        <div class="chart-container">
+            <div class="chart-title">Resolution Shell Statistics</div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Resolution (Å)</th>
+                            <th>Completeness (%)</th>
+                            <th>Redundancy</th>
+                            <th>⟨I/σ(I)⟩</th>
+                            <th>CC<sub>1/2</sub></th>
+                            <th>R<sub>merge</sub></th>
+                            <th>R<sub>meas</sub></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
+                            <td>50.00 - 3.50
+                            </td>
+                            <td
+                                class="metric-good">
+                                99.8
+                            </td>
+                            <td>12.5</td>
+                            <td
+                                class="metric-good">
+                                45.2
+                            </td>
+                            <td
+                                class="metric-good">
+                                0.998
+                            </td>
+                            <td>0.045</td>
+                            <td>0.048</td>
+                        </tr>
+                        
+                        <tr>
+                            <td>3.50 - 2.80
+                            </td>
+                            <td
+                                class="metric-good">
+                                99.5
+                            </td>
+                            <td>11.8</td>
+                            <td
+                                class="metric-good">
+                                32.1
+                            </td>
+                            <td
+                                class="metric-good">
+                                0.995
+                            </td>
+                            <td>0.052</td>
+                            <td>0.056</td>
+                        </tr>
+                        
+                        <tr>
+                            <td>2.80 - 2.40
+                            </td>
+                            <td
+                                class="metric-good">
+                                98.9
+                            </td>
+                            <td>10.2</td>
+                            <td
+                                class="metric-good">
+                                21.5
+                            </td>
+                            <td
+                                class="metric-good">
+                                0.988
+                            </td>
+                            <td>0.068</td>
+                            <td>0.073</td>
+                        </tr>
+                        
+                        <tr>
+                            <td>2.40 - 2.10
+                            </td>
+                            <td
+                                class="metric-good">
+                                97.2
+                            </td>
+                            <td>8.5</td>
+                            <td
+                                class="metric-good">
+                                12.8
+                            </td>
+                            <td
+                                class="metric-good">
+                                0.965
+                            </td>
+                            <td>0.095</td>
+                            <td>0.103</td>
+                        </tr>
+                        
+                        <tr>
+                            <td>2.10 - 1.95
+                            </td>
+                            <td
+                                class="metric-warning">
+                                94.5
+                            </td>
+                            <td>6.8</td>
+                            <td
+                                class="metric-good">
+                                6.5
+                            </td>
+                            <td
+                                class="metric-good">
+                                0.912
+                            </td>
+                            <td>0.145</td>
+                            <td>0.158</td>
+                        </tr>
+                        
+                        <tr>
+                            <td>1.95 - 1.85
+                            </td>
+                            <td
+                                class="metric-bad">
+                                88.2
+                            </td>
+                            <td>5.2</td>
+                            <td
+                                class="metric-warning">
+                                2.8
+                            </td>
+                            <td
+                                class="metric-warning">
+                                0.650
+                            </td>
+                            <td>0.245</td>
+                            <td>0.268</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Generated by XrayQC v1.0.0 | Crystal-to-Structure Quality Dashboard</p>
+        <p style="margin-top: 0.5rem;">APS Beamline Quality Control Tool</p>
+    </footer>
+
+    <script>
+        // CC1/2 vs Resolution Chart
+        const shellData = [{"resolution_low": 50.0, "resolution_high": 3.5, "completeness": 99.8, "redundancy": 12.5, "i_sigma": 45.2, "cc_half": 0.998, "r_merge": 0.045, "r_meas": 0.048}, {"resolution_low": 3.5, "resolution_high": 2.8, "completeness": 99.5, "redundancy": 11.8, "i_sigma": 32.1, "cc_half": 0.995, "r_merge": 0.052, "r_meas": 0.056}, {"resolution_low": 2.8, "resolution_high": 2.4, "completeness": 98.9, "redundancy": 10.2, "i_sigma": 21.5, "cc_half": 0.988, "r_merge": 0.068, "r_meas": 0.073}, {"resolution_low": 2.4, "resolution_high": 2.1, "completeness": 97.2, "redundancy": 8.5, "i_sigma": 12.8, "cc_half": 0.965, "r_merge": 0.095, "r_meas": 0.103}, {"resolution_low": 2.1, "resolution_high": 1.95, "completeness": 94.5, "redundancy": 6.8, "i_sigma": 6.5, "cc_half": 0.912, "r_merge": 0.145, "r_meas": 0.158}, {"resolution_low": 1.95, "resolution_high": 1.85, "completeness": 88.2, "redundancy": 5.2, "i_sigma": 2.8, "cc_half": 0.65, "r_merge": 0.245, "r_meas": 0.268}];
+        const resolutions = shellData.map(s => s.resolution_high);
+        const ccHalf = shellData.map(s => s.cc_half);
+        const iSigma = shellData.map(s => s.i_sigma);
+
+        Plotly.newPlot('cc-half-chart', [
+            {
+                x: resolutions,
+                y: ccHalf,
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: 'CC₁/₂',
+                line: { color: '#2563eb', width: 3 },
+                marker: { size: 8 }
+            },
+            {
+                x: resolutions,
+                y: iSigma.map(v => v / Math.max(...iSigma)),
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: 'I/σ(I) (normalized)',
+                yaxis: 'y2',
+                line: { color: '#8b5cf6', width: 2, dash: 'dot' },
+                marker: { size: 6 }
+            }
+        ], {
+            paper_bgcolor: 'transparent',
+            plot_bgcolor: 'transparent',
+            font: { color: '#94a3b8' },
+            xaxis: {
+                title: 'Resolution (Å)',
+                autorange: 'reversed',
+                gridcolor: '#334155',
+                zerolinecolor: '#334155'
+            },
+            yaxis: {
+                title: 'CC₁/₂',
+                gridcolor: '#334155',
+                zerolinecolor: '#334155',
+                range: [0, 1.05]
+            },
+            yaxis2: {
+                title: 'I/σ(I)',
+                overlaying: 'y',
+                side: 'right',
+                range: [0, 1.05]
+            },
+            margin: { t: 20, r: 60 },
+            legend: { x: 0, y: 1, bgcolor: 'transparent' },
+            shapes: [{
+                type: 'line',
+                x0: Math.min(...resolutions),
+                x1: Math.max(...resolutions),
+                y0: 0.3,
+                y1: 0.3,
+                line: { color: '#dc2626', width: 1, dash: 'dash' }
+            }]
+        }, { responsive: true });
+
+        // R-factor progression chart
+        const cycleData = [{"cycle": 1, "r_work": 0.285, "r_free": 0.312}, {"cycle": 2, "r_work": 0.258, "r_free": 0.285}, {"cycle": 3, "r_work": 0.235, "r_free": 0.262}, {"cycle": 4, "r_work": 0.218, "r_free": 0.245}, {"cycle": 5, "r_work": 0.205, "r_free": 0.235}, {"cycle": 6, "r_work": 0.195, "r_free": 0.228}, {"cycle": 7, "r_work": 0.188, "r_free": 0.222}, {"cycle": 8, "r_work": 0.182, "r_free": 0.218}, {"cycle": 9, "r_work": 0.18, "r_free": 0.216}, {"cycle": 10, "r_work": 0.178, "r_free": 0.215}];
+        const cycles = cycleData.map(c => c.cycle);
+        const rWork = cycleData.map(c => c.r_work);
+        const rFree = cycleData.map(c => c.r_free);
+
+        Plotly.newPlot('rfactor-chart', [
+            {
+                x: cycles,
+                y: rWork,
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: 'R-work',
+                line: { color: '#059669', width: 3 },
+                marker: { size: 8 }
+            },
+            {
+                x: cycles,
+                y: rFree,
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: 'R-free',
+                line: { color: '#d97706', width: 3 },
+                marker: { size: 8 }
+            }
+        ], {
+            paper_bgcolor: 'transparent',
+            plot_bgcolor: 'transparent',
+            font: { color: '#94a3b8' },
+            xaxis: {
+                title: 'Refinement Cycle',
+                gridcolor: '#334155',
+                zerolinecolor: '#334155'
+            },
+            yaxis: {
+                title: 'R-factor',
+                gridcolor: '#334155',
+                zerolinecolor: '#334155'
+            },
+            margin: { t: 20 },
+            legend: { x: 1, y: 1, xanchor: 'right', bgcolor: 'transparent' }
+        }, { responsive: true });
+    </script>
+</body>
+
+</html>

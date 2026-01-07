@@ -1,0 +1,24 @@
+1) Crystal-to-Structure Quality Dashboard (X-ray / APS pipeline project)
+Goal: Build a tool that takes crystallography outputs (data reduction + refinement) and produces an interactive “quality + decision” report for each dataset/structure.
+Why it’s competitive: It shows you understand the real workflow (APS beamline → processing → refinement), and you can build infrastructure that saves researchers time.
+Outline
+Core features
+Input: common output files from processing/refinement (e.g., XDS/XSCALE stats tables, AIMLESS/CCP4 logs, PHENIX or REFMAC outputs).
+Parse key metrics:
+Data quality: completeness, redundancy, ⟨I/σ(I)⟩, CC1/2, Rmerge/Rmeas, resolution shells
+Model quality: Rwork/Rfree, geometry outliers, clashscore, Ramachandran, B-factors
+Auto-generate:
+A one-page HTML report per dataset
+A summary table across many datasets (rank by “best candidate for refinement”)
+Plots (resolution vs CC1/2, Rfree progression, etc.)
+Stretch (makes it stand out)
+“Go/No-Go” recommendation: heuristics like if CC1/2 drops below threshold in outer shell → suggest truncation; if high Rfree gap → check model bias.
+Add a FAIR output: export JSON for database ingestion.
+Tech stack
+Python: pandas, numpy, parsing (regex), matplotlib/plotly
+Report: Jinja2 templates + static HTML
+Optional: Streamlit web app for internal lab use
+Deliverables
+GitHub repo with demo datasets
+CLI: xrayqc --input folder/ --out reports/
+Example report screenshots + short writeup: “How this helps APS users”
